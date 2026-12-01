@@ -1,0 +1,263 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  RECEPTION
+  SPECIALIST
+}
+
+enum BookingStatus {
+  pendiente_pago
+  confirmado
+  en_sala
+  completado
+  cancelado
+  ausente
+}
+
+enum ProductType {
+  PHYSICAL
+  VOUCHER
+}
+
+enum OrderStatus {
+  pendiente_pago
+  pagado
+  entregado
+  cancelado
+}
+
+model BusinessSettings {
+  id                    Int      @id @default(1)
+  studioName            String   @default("Orileth - Modelo 01")
+  tagline               String   @default("Estética Femenina & Bienestar")
+  logoUrl               String   @default("")
+  themePreset           String   @default("blush")
+  address               String   @default("Palermo Soho · Honduras 4820")
+  whatsappPhone         String   @default("5491154328890")
+  instagramHandle       String   @default("@orileth.estetica")
+  defaultDepositPercent Int      @default(30)
+  cancelHoursLimit      Int      @default(12)
+  demoModeEnabled       Boolean  @default(true)
+  updatedAt             DateTime @updatedAt
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  name           String
+  passwordHash   String
+  role           UserRole
+  permissions    String[]      @default([])
+  active         Boolean       @default(true)
+  staffProfileId String?       @unique
+  staffProfile   StaffProfile? @relation(fields: [staffProfileId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model StaffProfile {
+  id         String       @id @default(cuid())
+  name       String
+  roleTitle  String
+  bio        String       @default("")
+  initials   String
+  colorBadge String       @default("bg-blush-200 text-blush-700")
+  categories String[]
+  workDays   Int[]
+  startHour  String       @default("09:00")
+  endHour    String       @default("18:00")
+  breakStart String?
+  breakEnd   String?
+  active     Boolean      @default(true)
+  user       User?
+  blocks     StaffBlock[]
+  bookings   Booking[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+model StaffBlock {
+  id        String        @id @default(cuid())
+  staffId   String?
+  staff     StaffProfile? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  date      String
+  startTime String?
+  endTime   String?
+  allDay    Boolean       @default(true)
+  reason    String
+  createdAt DateTime      @default(now())
+
+  @@index([date, staffId])
+}
+
+model Service {
+  id             String        @id @default(cuid())
+  name           String
+  category       String
+  duration       Int
+  price          Int
+  depositPercent Int?
+  description    String        @default("")
+  prepNote       String        @default("")
+  active         Boolean       @default(true)
+  popular        Boolean       @default(false)
+  bookingItems   BookingItem[]
+  packs          ServicePack[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model ServicePack {
+  id            String       @id @default(cuid())
+  name          String
+  description   String       @default("")
+  serviceId     String
+  service       Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  sessionsCount Int
+  price         Int
+  validityDays  Int          @default(180)
+  active        Boolean      @default(true)
+  clientPacks   ClientPack[]
+  orderItems    OrderItem[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Client {
+  id          String       @id @default(cuid())
+  phone       String       @unique
+  rawPhone    String
+  name        String
+  email       String       @default("")
+  notes       String       @default("")
+  vip         Boolean      @default(false)
+  bookings    Booking[]
+  orders      Order[]
+  clientPacks ClientPack[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model ClientPack {
+  id            String      @id @default(cuid())
+  clientId      String
+  client        Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  packId        String
+  pack          ServicePack @relation(fields: [packId], references: [id])
+  totalSessions Int
+  usedSessions  Int         @default(0)
+  expiresAt     DateTime?
+  paymentStatus String      @default("pagado")
+  orderId       String?
+  bookings      Booking[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  code            String        @unique
+  date            String
+  startTime       String
+  duration        Int
+  staffId         String
+  staff           StaffProfile  @relation(fields: [staffId], references: [id])
+  clientId        String
+  client          Client        @relation(fields: [clientId], references: [id])
+  status          BookingStatus @default(confirmado)
+  source          String        @default("web")
+  notes           String        @default("")
+  totalAmount     Int
+  depositRequired Int           @default(0)
+  paidOnline      Int           @default(0)
+  paidInStudio    Int           @default(0)
+  paymentStatus   String        @default("pendiente")
+  clientPackId    String?
+  clientPack      ClientPack?   @relation(fields: [clientPackId], references: [id], onDelete: SetNull)
+  items           BookingItem[]
+  payments        Payment[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([date, staffId])
+  @@index([clientId])
+}
+
+model BookingItem {
+  id          String  @id @default(cuid())
+  bookingId   String
+  booking     Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  serviceId   String
+  service     Service @relation(fields: [serviceId], references: [id])
+  serviceName String
+  unitPrice   Int
+  duration    Int
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  name        String
+  category    String
+  description String      @default("")
+  price       Int
+  stock       Int         @default(0)
+  type        ProductType @default(PHYSICAL)
+  imageUrl    String      @default("")
+  active      Boolean     @default(true)
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  code            String      @unique
+  clientId        String
+  client          Client      @relation(fields: [clientId], references: [id])
+  deliveryType    String      @default("PICKUP")
+  shippingAddress String      @default("")
+  notes           String      @default("")
+  totalAmount     Int
+  status          OrderStatus @default(pendiente_pago)
+  items           OrderItem[]
+  payments        Payment[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        String       @id @default(cuid())
+  orderId   String
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  packId    String?
+  pack      ServicePack? @relation(fields: [packId], references: [id], onDelete: SetNull)
+  title     String
+  quantity  Int
+  unitPrice Int
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  provider       String
+  externalId     String?  @unique
+  idempotencyKey String?  @unique
+  bookingId      String?
+  booking        Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  orderId        String?
+  order          Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount         Int
+  currency       String   @default("ARS")
+  status         String   @default("pending")
+  rawMetadata    Json?
+  createdAt      DateTime @default(now())
+}

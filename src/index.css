@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-50: 253 249 248;
+  --brand-100: 247 236 234;
+  --brand-200: 238 214 210;
+  --brand-300: 223 182 176;
+  --brand-400: 204 139 134;
+  --brand-500: 185 106 102;
+  --brand-600: 158 80 77;
+  --brand-700: 130 62 60;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #FAF7F5;
+    color: #2A1F23;
+  }
+
+  h1, h2, .font-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF7F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--brand-300));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--brand-400));
+}
